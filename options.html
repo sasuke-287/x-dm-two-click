@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="ja">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>X DM共有の設定</title><link rel="stylesheet" href="options.css"></head>
+<body><main>
+  <p class="eyebrow"><img src="icons/icon32.png" width="24" height="24" alt="" style="vertical-align:middle;margin-right:8px">X · TWO CLICK SHARE · v1.0.0</p><h1>いつものDMへ、2クリック。</h1>
+  <p>1回目で宛先を確認。5秒以内にもう一度押すと、投稿URLを送信します。</p>
+  <p class="hint">送信操作後、文字欄と下書きカードが消えた状態を3秒確認して「受付」とし、次の共有へ進みます。最後の受付後に作業タブを閉じます。配信完了の確認ではありません。</p>
+  <form id="settings">
+    <label for="label">送信先の表示名</label><input id="label" maxlength="50" placeholder="例：自分用グループ" required>
+    <label for="destination">送信先のDM URL</label><input id="destination" type="url" placeholder="https://x.com/messages/…" required>
+    <p class="hint">Xで目的の会話を開き、アドレスバーのURLをコピーしてください。個人・グループの会話URLに対応します。表示名は自分で付ける目印です。</p>
+    <label><input id="foregroundTest" type="checkbox" style="width:auto"> 前面タブで検証する</label>
+    <p class="hint">作業タブが前面に開きます。送信中は入力やクリックをせずにお待ちください。全件の受付後に閉じます。通常のChromeではオフにすると背景タブで動きます。</p>
+    <button type="submit">設定を保存</button><p id="status" role="status"></p>
+  </form>
+  <p class="hint">失敗・結果不明時はタブを残し、後続の順番待ちを取り消します。背景モードでは作業タブを選択すると中止します。ログインやPIN入力は事前にX側で済ませてください。</p>
+  <button type="button" id="diagnostic">診断情報を保存</button>
+  <p class="hint">直近の停止時の画面構造をJSONで保存します。本文・宛先・URL・認証情報は含みません。</p>
+</main><script src="core.js"></script><script src="options.js"></script></body></html>
