@@ -101,7 +101,7 @@
       notice(`${job.label} への共有を準備しています。完了まで画面を操作しないでください。`);
       let input, sendButton, enterInput;
       const currentInput = () => {
-        const inputs = [...document.querySelectorAll('[data-testid="dmComposerTextInput"], [data-testid="dm-composer-textarea"]')].filter(visible);
+        const inputs = [...DMShareDOM.all('[data-testid="dmComposerTextInput"], [data-testid="dm-composer-textarea"]')].filter(visible);
         return inputs.length === 1 ? inputs[0] : null;
       };
       const read = () => input instanceof HTMLTextAreaElement ? input.value : input?.textContent || '';
@@ -117,18 +117,19 @@
           el.getAttribute('type') === 'submit'
         ));
       };
-      const targetCard = () => {
-        const links = postLinks();
-        return links.length > 0 && links.every(a => DMShare.samePost(a.href, job.url));
-      };
+      const cardState = () => DMSharePayload.card(composerElement(), job.url);
+      const targetCard = () => cardState().valid;
       const validPayload = () => !!input && (read().trim() === job.url || (read().trim() === '' && targetCard()));
       const checkAttachments = (allowTarget = false) => {
         const composer = input?.closest('[data-testid="dm-composer-form"], [data-testid="dmComposer"]') || input?.parentElement?.parentElement;
         if (!composer) throw Error('入力欄の範囲を確認できないため停止しました。');
         const links = postLinks();
         if (links.length && (!allowTarget || !targetCard())) throw Error('既存または別の投稿カードがあるため停止しました。');
+        const cardRoot = allowTarget ? cardState().root : null;
+        const previews = [...composer.querySelectorAll('[data-testid="dm-composer-attachment-preview"]')];
+        if (previews.some(el => el.children.length > 0) && (!allowTarget || !targetCard())) throw Error('既存または別の添付カードがあるため停止しました。');
         const attachments = [...composer.querySelectorAll('[data-testid="attachments"], [data-testid="dmComposerAttachments"], [data-testid="tweetPhoto"], video, [data-testid="removeMedia"]')];
-        if (attachments.some(el => !allowTarget || !links.some(a => DMShare.samePost(a.href, job.url) && a.contains(el)))) throw Error('添付ファイルの状態を確認できないため停止しました。');
+        if (attachments.some(el => !allowTarget || !(cardRoot?.contains(el) || links.some(a => DMShare.samePost(a.href, job.url) && a.contains(el))))) throw Error('添付ファイルの状態を確認できないため停止しました。');
       };
       let emptySince = 0, ready = false;
       for (let i = 0; i < 60; i++) {
@@ -182,16 +183,16 @@
       if (!enterInput && (!visible(sendButton) || sendButton.disabled || sendButton.getAttribute('aria-disabled') === 'true')) throw Error(`投稿は入力できましたが、送信ボタンの準備待ちが時間切れになりました（候補${readiness.candidates}件・${readiness.enabled ? '有効' : '未準備'}）。`);
       checkAttachments(true);
       diagnosticPhase = 'prepare-receipt';
-      let list = document.querySelector('[data-testid="dm-message-list"], [data-testid="DmActivityViewport"]');
+      let list = DMShareDOM.one('[data-testid="dm-message-list"], [data-testid="DmActivityViewport"]');
       if (!list) throw Error('送信結果を確認するメッセージ一覧が見つかりません。');
       const showLatest = () => {
-        const scroller = document.querySelector('[data-testid="dm-message-scroller"]');
+        const scroller = DMShareDOM.one('[data-testid="dm-message-scroller"]');
         if (scroller) scroller.scrollTop = scroller.scrollHeight;
       };
       showLatest();
       await new Promise(r => setTimeout(r, 2000));
       check();
-      list = document.querySelector('[data-testid="dm-message-list"], [data-testid="DmActivityViewport"]');
+      list = DMShareDOM.one('[data-testid="dm-message-list"], [data-testid="DmActivityViewport"]');
       if (!list) throw Error('メッセージ一覧の読み込みが完了しませんでした。');
       const rowSelector = '[data-testid^="message-"], [data-testid="messageEntry"]';
       const matching = (elements, requireVisible = true) => elements.filter(el => {
@@ -257,7 +258,7 @@
       while (Date.now() - sendClickedAt < 45000) {
         check();
         showLatest();
-        list = document.querySelector('[data-testid="dm-message-list"], [data-testid="DmActivityViewport"]');
+        list = DMShareDOM.one('[data-testid="dm-message-list"], [data-testid="DmActivityViewport"]');
         input = currentInput();
         const cleared = !!input && read().trim() === '' && postLinks().length === 0;
         if (cleared) {if (clearedSince === null) clearedSince = Date.now();}

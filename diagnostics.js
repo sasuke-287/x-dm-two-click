@@ -10,7 +10,7 @@
       attachments: '[data-testid="attachments"], [data-testid="dmComposerAttachments"]',
       removeMedia: '[data-testid="removeMedia"]'
     };
-    const inputs = [...document.querySelectorAll(selectors.input)];
+    const inputs = [...DMShareDOM.all(selectors.input)];
     let remaining = 350;
     const walk = (el, depth = 0) => {
       if (!el || remaining-- <= 0) return null;
@@ -31,12 +31,12 @@
       return result;
     };
     const count = selector => {
-      const nodes = [...document.querySelectorAll(selector)];
+      const nodes = [...DMShareDOM.all(selector)];
       return {total: nodes.length, visible: nodes.filter(el => el.getClientRects().length > 0).length};
     };
     const path = location.pathname;
     const pageKind = /\/i\/chat\/pin/.test(path) ? 'chat-pin' : /login|flow/.test(path) ? 'login-or-flow' : /^\/i\/chat\//.test(path) ? 'chat' : /^\/messages/.test(path) ? 'messages' : path === '/home' ? 'home' : 'other';
-    const generic = [...document.querySelectorAll('textarea, [contenteditable="true"], [role="textbox"]')];
+    const generic = [...DMShareDOM.all('textarea, [contenteditable="true"], [role="textbox"]')];
     const controls = generic.slice(0, 12).map(el => ({
       tag: ['TEXTAREA','INPUT','DIV','SPAN'].includes(el.tagName) ? el.tagName.toLowerCase() : 'other',
       knownInput: el.matches(selectors.input), visible: el.getClientRects().length > 0,
@@ -44,8 +44,8 @@
       editable: el.isContentEditable === true, hasText: !!(typeof el.value === 'string' ? el.value : el.textContent || '').trim(),
       inForm: !!el.closest('form'), inKnownComposer: !!el.closest(selectors.composer)
     }));
-    return {schemaVersion: 2, version: chrome.runtime.getManifest().version, contentBuild: '1.0.1', capturedAt: new Date().toISOString(),
-      page: {kind: pageKind, readyState: document.readyState, visibility: document.visibilityState, focused: document.hasFocus()},
+    return {schemaVersion: 2, version: chrome.runtime.getManifest().version, contentBuild: '1.0.3', capturedAt: new Date().toISOString(),
+      page: {openShadowRootCount: DMShareDOM.roots().length - 1, kind: pageKind, readyState: document.readyState, visibility: document.visibilityState, focused: document.hasFocus()},
       counts: {knownInputs: count(selectors.input), composers: count(selectors.composer), sendButtons: count(selectors.send),
         textareas: count('textarea'), editable: count('[contenteditable="true"]'), textboxes: count('[role="textbox"]'),
         passwordInputs: count('input[type="password"]'), dialogs: count('[role="dialog"]'), alerts: count('[role="alert"]'),
