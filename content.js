@@ -82,6 +82,7 @@
     let receiptState = null;
     let receiptObserver;
     let detail = '送信結果を確認できませんでした。';
+    let diagnosticPhase = 'wait-input';
     let readiness = {elapsedMs: 0, candidates: 0, payload: false, enabled: false};
     const abort = event => {
       if (event.target?.closest?.('[data-dmshare-notice]')) return;
@@ -146,6 +147,7 @@
         await new Promise(r => setTimeout(r, 400));
       }
       if (!ready) throw Error('空のDM入力欄が安定しません。ログイン・PIN入力・読み込み状態を確認してください。');
+      diagnosticPhase = 'insert-payload';
       check(); input.focus();
       if (input instanceof HTMLTextAreaElement) {
         // Use the browser editing path so framework state observes an actual edit.
@@ -159,6 +161,7 @@
       } else throw Error('未対応の入力欄です。');
       await new Promise(r => setTimeout(r, 0));
       check();
+      diagnosticPhase = 'wait-send-ready';
       const waitStarted = Date.now();
       const waitUntil = Math.min(waitStarted + 30000, job.at + 60000);
       let payloadSince = null;
@@ -178,6 +181,7 @@
       if (!visible(input) || !validPayload()) throw Error('本文または投稿カードのURLを確認できませんでした。');
       if (!enterInput && (!visible(sendButton) || sendButton.disabled || sendButton.getAttribute('aria-disabled') === 'true')) throw Error(`投稿は入力できましたが、送信ボタンの準備待ちが時間切れになりました（候補${readiness.candidates}件・${readiness.enabled ? '有効' : '未準備'}）。`);
       checkAttachments(true);
+      diagnosticPhase = 'prepare-receipt';
       let list = document.querySelector('[data-testid="dm-message-list"], [data-testid="DmActivityViewport"]');
       if (!list) throw Error('送信結果を確認するメッセージ一覧が見つかりません。');
       const showLatest = () => {
@@ -228,6 +232,7 @@
       });
       receiptObserver.observe(list, {childList: true, subtree: true, attributes: true, attributeFilter: ['data-send-status', 'href']});
       let observedList = list;
+      diagnosticPhase = 'authorize-send';
       const authorized = await chrome.runtime.sendMessage({type: 'authorize-send', jobId: job.id});
       if (!authorized.ok) throw Error(authorized.error || '送信許可の有効期限が切れました。');
       check();
@@ -238,6 +243,7 @@
         if (input !== enterInput || input.disabled || input.readOnly || finalButtons.length !== 0) throw Error('送信直前に入力欄が変わったため停止しました。');
       } else if (finalButtons.length !== 1 || finalButtons[0] !== sendButton || !visible(sendButton) || sendButton.disabled || sendButton.getAttribute('aria-disabled') === 'true') throw Error('送信直前にボタンが変わったため停止しました。');
       if (!visible(input) || !validPayload()) throw Error('送信直前に入力状態が変わりました。');
+      diagnosticPhase = 'dispatch-send';
       sendClickedAt = Date.now();
       if (enterInput) {
         sendMethod = 'enter';
@@ -246,6 +252,7 @@
         enterInput.dispatchEvent(new KeyboardEvent('keydown', options));
         enterInput.dispatchEvent(new KeyboardEvent('keyup', options));
       } else {sendMethod = 'button'; sendButton.click();} // One mechanism once. Never retry after an attempt.
+      diagnosticPhase = 'wait-composer-clear';
       let clearedSince = null;
       while (Date.now() - sendClickedAt < 45000) {
         check();
@@ -282,7 +289,7 @@
       detail = sendClickedAt !== null && !error.message.includes('送信済みの可能性')
         ? `送信操作後の確認ができませんでした。送信済みの可能性があります。${error.message}`
         : error.message;
-      try {await chrome.storage.local.set({lastDiagnostic: {...captureDMStructure(job.url), readiness, sendAttempted: sendClickedAt !== null, sendMethod, receiptState}});} catch {}
+      try {await chrome.storage.local.set({lastDiagnostic: {...captureDMStructure(job.url), phase: diagnosticPhase, reason: String(detail).replace(/(?:https?|chrome-extension):\/\/[^\s"'<>]+/g, '[URL]').slice(0, 500), elapsedMs: Date.now() - job.at, sameConversation: DMShare.sameConversation(location.href, job.destination), foreground: job.foreground === true, reused: job.reused === true, interrupted, cancelled, readiness, sendAttempted: sendClickedAt !== null, sendMethod, receiptState}});} catch {}
       notice(`${detail} タブを残します。拡張の設定から診断情報を保存できます。自動再送はしません。`);
     }
     finally {

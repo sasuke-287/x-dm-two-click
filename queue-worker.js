@@ -56,7 +56,7 @@ async function startNext(previous) {
     await Promise.allSettled([
       chrome.storage.session.remove('activeJob'),
       chrome.alarms.clear(ALARM),
-      chrome.storage.local.set({lastDiagnostic: {version: '1.0.0', phase: 'worker-start', stage, reason}})
+      chrome.storage.local.set({lastDiagnostic: {schemaVersion: 2, version: chrome.runtime.getManifest().version, capturedAt: new Date().toISOString(), phase: 'worker-start', stage, reason}})
     ]);
     try {await cancelPending(lastStartError);} catch {}
     try {await notify(queued, `${lastStartError} 自動再送はしません。`, 'unknown');} catch {}
@@ -64,6 +64,17 @@ async function startNext(previous) {
   }
 }
 async function finish(job, status, detail) {
+  try {
+    const {pendingJobs = []} = await chrome.storage.session.get('pendingJobs');
+    await chrome.storage.local.set({lastQueueDiagnostic: {
+      schemaVersion: 2, version: chrome.runtime.getManifest().version, capturedAt: new Date().toISOString(),
+      phase: 'queue-finish', outcome: status, reason: String(detail || '').replace(/(?:https?|chrome-extension):\/\/[^\s"'<>]+/g, '[URL]').slice(0, 500),
+      elapsedMs: Date.now() - job.at, pendingCount: pendingJobs.length,
+      claimed: !!job.claimed, sendAuthorized: !!job.attempted, touched: !!job.touched,
+      foreground: !!job.foreground, reused: !!job.reused
+    }});
+  } catch {}
+
   if (status === 'accepted') {
     try {
       const tab = await chrome.tabs.get(job.tabId);

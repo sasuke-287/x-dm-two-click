@@ -4,9 +4,16 @@ const destinationInput = document.querySelector('#destination');
 const foregroundInput = document.querySelector('#foregroundTest');
 const status = document.querySelector('#status');
 document.querySelector('#diagnostic').addEventListener('click', async () => {
-  const {lastDiagnostic} = await chrome.storage.local.get('lastDiagnostic');
+  const {lastDiagnostic: contentDiagnostic, lastQueueDiagnostic} = await chrome.storage.local.get(['lastDiagnostic', 'lastQueueDiagnostic']);
+  const lastDiagnostic = contentDiagnostic || lastQueueDiagnostic;
   if (!lastDiagnostic) {status.textContent = '診断情報がありません。この版で停止したあとに保存してください。'; return;}
-  const url = URL.createObjectURL(new Blob([JSON.stringify(lastDiagnostic, null, 2)], {type: 'application/json'}));
+  const exported = {...lastDiagnostic, queueDiagnostic: lastQueueDiagnostic || null, export: {
+    exportedAt: new Date().toISOString(), installedVersion: chrome.runtime.getManifest().version,
+    capturedVersion: lastDiagnostic.version || null, capturedAt: lastDiagnostic.capturedAt || null,
+    versionMismatch: lastDiagnostic.version !== chrome.runtime.getManifest().version,
+    legacyRecord: lastDiagnostic.schemaVersion !== 2
+  }};
+  const url = URL.createObjectURL(new Blob([JSON.stringify(exported, null, 2)], {type: 'application/json'}));
   const a = document.createElement('a'); a.href = url; a.download = 'x-dm-diagnostic.json';
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 30000);
