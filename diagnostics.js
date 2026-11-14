@@ -6,6 +6,8 @@
       composer: '[data-testid="dm-composer-form"], [data-testid="dmComposer"]',
       send: '[data-testid="dmComposerSendButton"], [data-testid="dm-composer-send-button"]',
       tweet: '[data-testid="tweet"]',
+      postChip: '[data-testid="composer-post-chip"]',
+      preview: '[data-testid="dm-composer-attachment-preview"]',
       photo: '[data-testid="tweetPhoto"]',
       attachments: '[data-testid="attachments"], [data-testid="dmComposerAttachments"]',
       removeMedia: '[data-testid="removeMedia"]'
@@ -44,9 +46,9 @@
       editable: el.isContentEditable === true, hasText: !!(typeof el.value === 'string' ? el.value : el.textContent || '').trim(),
       inForm: !!el.closest('form'), inKnownComposer: !!el.closest(selectors.composer)
     }));
-    return {schemaVersion: 2, version: chrome.runtime.getManifest().version, contentBuild: '1.0.3', capturedAt: new Date().toISOString(),
+    return {schemaVersion: 2, version: chrome.runtime.getManifest().version, contentBuild: '1.0.4', capturedAt: new Date().toISOString(),
       page: {openShadowRootCount: DMShareDOM.roots().length - 1, kind: pageKind, readyState: document.readyState, visibility: document.visibilityState, focused: document.hasFocus()},
-      counts: {knownInputs: count(selectors.input), composers: count(selectors.composer), sendButtons: count(selectors.send),
+      counts: {postChips: count(selectors.postChip), previews: count(selectors.preview), knownInputs: count(selectors.input), composers: count(selectors.composer), sendButtons: count(selectors.send),
         textareas: count('textarea'), editable: count('[contenteditable="true"]'), textboxes: count('[role="textbox"]'),
         passwordInputs: count('input[type="password"]'), dialogs: count('[role="dialog"]'), alerts: count('[role="alert"]'),
         progress: count('[role="progressbar"]'), frames: count('iframe'), messageLists: count('[data-testid="dm-message-list"], [data-testid="DmActivityViewport"]')},
