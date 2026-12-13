@@ -12,7 +12,12 @@
       const chips = [...composer.querySelectorAll('[data-testid="composer-post-chip"]')];
       if (chips.length) {
         const chip = chips[0];
-        const valid = chips.length === 1 && chip.tagName === 'A' && chip.parentElement === item &&
+        // X may wrap the chip and its remove button in one or more containers.
+        let parent = item;
+        while (parent !== chip.parentElement && parent.children.length === 1) {
+          parent = parent.children[0];
+        }
+        const valid = chips.length === 1 && chip.tagName === 'A' && chip.parentElement === parent &&
           DMShare.samePost(chip.href, target) && links.every(a => chip.contains(a));
         return {valid, root: valid ? chip : null};
       }

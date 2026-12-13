@@ -26,3 +26,12 @@ fchip=chipFixture();fchip.item.add(new E('chip',url(1)));assert(!c.DMSharePayloa
 fchip=chipFixture();fchip.preview.add(new E());assert(!c.DMSharePayload.card(fchip.composer,url(1)).valid);
 fchip=chipFixture();fchip.chip.tagName='DIV';assert(!c.DMSharePayload.card(fchip.composer,url(1)).valid);
 console.log('PASS: new post chip, nested quote links, wrong target, extra card/link/chip and malformed chip');
+
+const wrapped = chipFixture();
+const inner = new E().add(wrapped.chip, new E('button'));
+wrapped.item.children = [];
+wrapped.item.add(inner);
+assert(c.DMSharePayload.card(wrapped.composer,url(1)).valid);
+assert(!c.DMSharePayload.card(wrapped.composer,url(2)).valid);
+wrapped.item.add(new E('attachment'));
+assert(!c.DMSharePayload.card(wrapped.composer,url(1)).valid);
