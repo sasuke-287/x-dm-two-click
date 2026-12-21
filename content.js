@@ -64,7 +64,7 @@
         const destination = armed.destination;
         reset(); busy = true; button.disabled = true;
         try {
-          const result = await chrome.runtime.sendMessage({type: 'share', url, destination});
+          const result = await chrome.runtime.sendMessage({type: 'share', url, destination, photos: globalThis.DMPhotos?.read(article, url) || []});
           notice(result.error || result.text || '裏のタブで共有しています。結果はここに表示します。');
         } catch {notice('拡張を再読み込みした場合は、Xのページも再読み込みしてください。');}
         finally {busy = false; button.disabled = false;}

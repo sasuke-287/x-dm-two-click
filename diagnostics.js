@@ -46,7 +46,7 @@
       editable: el.isContentEditable === true, hasText: !!(typeof el.value === 'string' ? el.value : el.textContent || '').trim(),
       inForm: !!el.closest('form'), inKnownComposer: !!el.closest(selectors.composer)
     }));
-    return {schemaVersion: 2, version: chrome.runtime.getManifest().version, contentBuild: '1.0.5', capturedAt: new Date().toISOString(),
+    return {schemaVersion: 2, version: chrome.runtime.getManifest().version, contentBuild: '1.2.4', capturedAt: new Date().toISOString(),
       page: {openShadowRootCount: DMShareDOM.roots().length - 1, kind: pageKind, readyState: document.readyState, visibility: document.visibilityState, focused: document.hasFocus()},
       counts: {postChips: count(selectors.postChip), previews: count(selectors.preview), knownInputs: count(selectors.input), composers: count(selectors.composer), sendButtons: count(selectors.send),
         textareas: count('textarea'), editable: count('[contenteditable="true"]'), textboxes: count('[role="textbox"]'),

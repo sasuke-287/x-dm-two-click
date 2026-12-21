@@ -1,4 +1,4 @@
-importScripts('core.js');
+importScripts('core.js', 'preview-worker.js');
 let serialTail = Promise.resolve();
 const serial = fn => {const p = serialTail.then(fn); serialTail = p.catch(() => {}); return p;};
 const ALARM = 'dmshare-timeout';
@@ -94,6 +94,12 @@ async function finish(job, status, detail) {
   else await closeOwned(job);
 }
 chrome.runtime.onMessage.addListener((message, sender, reply) => {
+  // A preview lookup can take several seconds. Never hold the send queue.
+  if (message.type === 'photos') {
+    if (!sender.tab || sender.frameId !== 0 || !DMShare.conversation(sender.url)) return;
+    DMPreview.lookup(message, sender).then(reply, () => reply({}));
+    return true;
+  }
   serial(async () => {
     if (!sender.tab || sender.frameId !== 0 || !/^https:\/\/(x\.com|twitter\.com)\//.test(sender.url || '')) throw Error('Xのタブから操作してください。');
     if (message.type === 'settings') {await chrome.runtime.openOptionsPage(); return {ok: true};}
@@ -107,6 +113,7 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
       if (attempts.some(j => same(j, entry) && Date.now() - j.at < 600000)) throw Error('この投稿は直近10分以内に送信を試みています。DMの結果を確認してください。');
       if (pendingJobs.length >= 50) throw Error('順番待ちは最大50件です。完了までお待ちください。');
       await chrome.storage.session.set({pendingJobs: [...pendingJobs, entry]});
+      if (message.photos?.length) DMPreview.remember(target, url, message.photos).catch(() => {});
       if (!activeJob) {
         if (!await startNext()) throw Error(lastStartError || '作業タブを準備できませんでした。');
         return {ok: true, text: '共有を開始しました。'};
