@@ -30,15 +30,11 @@
     }
     hosts.get(host).textContent = text;
   }
-  function postURL(article) {
-    // The timestamp identifies the outer post instead of a quoted post's link.
-    const time = [...article.querySelectorAll('time')].find(t => t.closest('article') === article);
-    return DMShare.post(time?.closest('a')?.href);
-  }
+  const postURL = DMShareDOM.postURL;
   function scan() {
-    for (const article of document.querySelectorAll('article[data-testid="tweet"]')) {
+    for (const article of document.querySelectorAll('article')) {
       if (hosts.get(article)?.isConnected || !postURL(article)) continue;
-      const group = article.querySelector('[role="group"]');
+      const group = DMShareDOM.actions(article);
       if (!group) continue;
       const host = document.createElement('span');
       const shadow = host.attachShadow({mode: 'open'});
@@ -309,6 +305,6 @@
   new MutationObserver(() => {
     if (scheduled) return;
     scheduled = true; setTimeout(() => {scheduled = false; scan();}, 250);
-  }).observe(document.documentElement, {childList: true, subtree: true});
+  }).observe(document.documentElement, {childList: true, subtree: true, attributes: true, attributeFilter: ['href','aria-current','aria-label']});
   claimWork();
 })();

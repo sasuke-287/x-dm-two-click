@@ -23,8 +23,8 @@
   globalThis.DMPhotos = {read};
   chrome.runtime.onMessage.addListener((msg,sender,reply) => {
     if (msg.type !== 'read-photos' || !DMShare.samePost(location.href,msg.url)) return;
-    for (const article of document.querySelectorAll('article[data-testid="tweet"]')) {
-      if (![...article.querySelectorAll('time')].some(t=>DMShare.samePost(t.closest('a')?.href,msg.url))) continue;
+    for (const article of document.querySelectorAll('article')) {
+      if (!DMShare.samePost(DMShareDOM.postURL(article),msg.url)) continue;
       const images = read(article,msg.url);
       if (images.length) reply({images});
       return;
@@ -58,7 +58,7 @@
     let signature='';
     function refresh() {
       const status=globalThis.DMReceivedPhotos?.status(DMShare.postId(url));
-      button.title='この画面だけで画像を展開します。 1.2.4 / '+(status || '未受信');
+      button.title='この画面だけで画像を展開します。 1.2.5 / '+(status || '未受信');
       const groups=received();
       if (blocked(status,a)) {
         box.replaceChildren();
